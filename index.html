@@ -717,7 +717,7 @@ document.addEventListener('visibilitychange', () => {   // 자정이 지나 다�
 });
 
 /* ───────── 사진 (이 폰에만 저장, 깃허브에는 올라가지 않음) ───────── */
-const VERSION = '1';
+const VERSION = '2';
 const photoKey = sp => 'lesson-check:photo:' + sp;
 function getPhoto(sp) {
   try { const v = localStorage.getItem(photoKey(sp)); return v && /^data:image\/(jpeg|png|webp);base64,/.test(v) ? v : null; } catch (e) { return null; }
@@ -796,11 +796,26 @@ function globalAct(g) {
 /* 처음 여는 링크(#in=…)에 담긴 기록을 한 번 받아들이고 주소에서는 지운다 */
 let greeted = '';
 (function importFromHash() {
-  const m = /^#in=([A-Za-z0-9_\-.]+)$/.exec(location.hash);
+  const m = /[#&?]in=([A-Za-z0-9_\-.]+)/.exec(location.hash) || /[?&]in=([A-Za-z0-9_\-.]+)/.exec(location.search);
   if (!m) return;
   const ok = importCode(m[1]);
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 주소를 못 바꿔도 계속 */ }
   if (ok) { writeLocal(); greeted = '기록을 가져왔어요'; }
+})();
+
+/* 처음 한 번만 넣는 기록: 테니스 수업한 날 (요청에 따라 앱에 직접 넣음).
+   이 폰에서 이미 고친 날짜는 건드리지 않는다. */
+const SEED = { id: 'tennis-2026-12-03', u: 1796256765739,
+  t: ['2026-10-29', '2026-11-12', '2026-11-17', '2026-11-24', '2026-11-26', '2026-12-01', '2026-12-03'] };
+(function applySeed() {
+  let done = null;
+  try { done = localStorage.getItem('lesson-check:seed'); } catch (e) { /* 표시를 못 읽으면 아래에서 그냥 합친다 */ }
+  if (done === SEED.id) return;
+  const raw = { log: { tennis: {}, ballet: {} } };
+  for (const d of SEED.t) raw.log.tennis[d] = { s: 'o', u: SEED.u };
+  state = merge(state, normalize(raw));
+  writeLocal();
+  try { localStorage.setItem('lesson-check:seed', SEED.id); } catch (e) { /* 다시 합쳐도 결과는 같다 */ }
 })();
 
 /* ───────── 시작 ───────── */
